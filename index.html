@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘 뭐 먹지? 메뉴 추천</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        /* 탭 버튼 스타일 */
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            background-color: #e9ecef;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .tab-btn:hover {
+            background-color: #dee2e6;
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 음식 카드 그리드 */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* 개별 음식 카드 */
+        .menu-card {
+            background-color: var(--card-bg);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .menu-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .menu-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .menu-desc {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🍽️ 오늘 뭐 먹지?</h1>
+    
+    <div class="tab-container">
+        <!-- 한식 버튼 추가 및 기본 활성화 -->
+        <button class="tab-btn active" onclick="filterMenu('한식', this)">🇰🇷 한식</button>
+        <button class="tab-btn" onclick="filterMenu('일식', this)">🇯🇵 일식</button>
+        <button class="tab-btn" onclick="filterMenu('중식', this)">🇨🇳 중식</button>
+        <button class="tab-btn" onclick="filterMenu('양식', this)">🇺🇸 양식</button>
+    </div>
+
+    <div class="menu-grid" id="menuGrid">
+        <!-- 자바스크립트로 카드가 여기에 들어갑니다 -->
+    </div>
+
+    <script>
+        // 음식 데이터 세팅 (한식 추가)
+        const menuData = [
+            { type: '한식', name: '비빔밥', icon: '🍚', desc: '신선한 나물과 고추장의 완벽한 조화' },
+            { type: '한식', name: '김치찌개', icon: '🍲', desc: '한국인의 소울푸드, 얼큰한 국물' },
+            { type: '한식', name: '삼겹살', icon: '🥓', desc: '지글지글 구워 먹는 최고의 고기' },
+
+            { type: '일식', name: '초밥', icon: '🍣', desc: '신선한 생선과 밥의 조화' },
+            { type: '일식', name: '라멘', icon: '🍜', desc: '진한 국물과 쫄깃한 면발' },
+            { type: '일식', name: '돈가스', icon: '🍱', desc: '바삭바삭 겉바속촉의 정석' },
+            
+            { type: '중식', name: '짜장면', icon: '🥢', desc: '달콤 짭짤한 국민 배달 음식' },
+            { type: '중식', name: '짬뽕', icon: '🥣', desc: '얼큰하고 시원한 해물 국물' },
+            { type: '중식', name: '탕수육', icon: '🥟', desc: '바삭한 고기 튀김과 새콤달콤 소스' },
+            
+            { type: '양식', name: '파스타', icon: '🍝', desc: '다양한 소스로 즐기는 이탈리아 면요리' },
+            { type: '양식', name: '스테이크', icon: '🥩', desc: '육즙 가득한 프리미엄 고기 구이' },
+            { type: '양식', name: '피자', icon: '🍕', desc: '치즈가 듬뿍 올라간 환상의 맛' }
+        ];
+
+        const menuGrid = document.getElementById('menuGrid');
+
+        // 메뉴 화면에 그리기
+        function renderMenu(category) {
+            menuGrid.innerHTML = ''; // 기존 내용 지우기
+            
+            const filteredMenu = menuData.filter(item => item.type === category);
+            
+            filteredMenu.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'menu-card';
+                card.innerHTML = `
+                    <div class="menu-icon">${item.icon}</div>
+                    <div class="menu-title">${item.name}</div>
+                    <div class="menu-desc">${item.desc}</div>
+                `;
+                menuGrid.appendChild(card);
+            });
+        }
+
+        // 탭 버튼 클릭 시 필터링 및 버튼 스타일 변경
+        function filterMenu(category, btnElement) {
+            // 모든 버튼에서 active 클래스 제거
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // 클릭한 버튼에 active 클래스 추가
+            btnElement.classList.add('active');
+            
+            // 메뉴 다시 그리기
+            renderMenu(category);
+        }
+
+        // 처음 로딩 시 한식 메뉴를 기본으로 보여줌
+        window.onload = () => renderMenu('한식');
+    </script>
+
+</body>
+</html>
